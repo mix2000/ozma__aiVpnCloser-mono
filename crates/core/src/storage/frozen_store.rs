@@ -47,7 +47,8 @@ impl FrozenStore for FrozenFile {
             return Ok(Vec::new());
         }
         serde_json::from_slice(&bytes).map_err(|e| {
-            // Не вышло — отложим перед записью поверх.
+            // Битый — откладываем сразу: прочитать его не выйдет и потом. А
+            // нечитаемый (ошибка чтения) отложим только перед записью поверх.
             let _ = self.set_aside();
             e.into()
         })

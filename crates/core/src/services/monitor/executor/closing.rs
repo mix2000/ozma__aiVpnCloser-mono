@@ -151,7 +151,9 @@ impl Executor {
             if rep.ok.contains(&a.pid) {
                 self.pending_kill.push((t, deadline));
                 self.record.forget(a.pid);
-            } else if rep.failed.iter().any(|(pid, _)| *pid == a.pid) {
+            } else if rep.failed.iter().any(|(pid, _)| *pid == a.pid)
+                && !self.close_failed.iter().any(|f| f.pid == t.pid)
+            {
                 self.close_failed.push(t);
             }
         }
