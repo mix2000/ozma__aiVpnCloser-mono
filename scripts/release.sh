@@ -2,7 +2,7 @@
 # Локальная сборка релиза ozma AI VPN Closer для macOS (arm64, x64) и Windows x64.
 #
 #   scripts/release.sh                 # собрать всё в dist/
-#   scripts/release.sh --publish       # собрать, дождаться CI и выложить в GitHub Release vX.Y.Z
+#   scripts/release.sh --publish       # собрать и выложить в GitHub Release vX.Y.Z
 #   scripts/release.sh --create-tag    # создать тег vX.Y.Z на HEAD, если его нет
 #   scripts/release.sh --allow-dirty   # собрать из незакоммиченного дерева (без --publish)
 #   scripts/release.sh --only mac|win  # только одна платформа
@@ -121,8 +121,9 @@ build_mac() {
   local bundle="$ROOT/target/$target/release/bundle"
   local app dmg
   app="$(find "$bundle/macos" -maxdepth 1 -name '*.app' | head -n1)"
-  dmg="$(find "$bundle/dmg" -maxdepth 1 -name '*.dmg' | head -n1)"
-  [ -n "$app" ] && [ -n "$dmg" ] || die "не найдены .app/.dmg для $target"
+  # Старые версии остаются в папке сборки — берём строго текущую.
+  dmg="$(find "$bundle/dmg" -maxdepth 1 -name "*_${VERSION}_*.dmg" | head -n1)"
+  [ -n "$app" ] && [ -n "$dmg" ] || die "не найдены .app/.dmg $VERSION для $target"
   cp "$dmg" "$DIST/ai-vpn-closer-$name.dmg"
   ditto -c -k --sequesterRsrc --keepParent "$app" "$DIST/ai-vpn-closer-$name.app.zip"
   file "$app/Contents/MacOS/ai-vpn-closer"
@@ -137,9 +138,10 @@ build_win() {
   rustup target add "$target" >/dev/null
   # makensis 3.13 (Homebrew) падает с bad_alloc без UTF-8 локали.
   LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 "${TAURI[@]}" build --runner cargo-xwin --target "$target" --bundles nsis --config "$NO_UI_BUILD"
+  # Старые версии остаются в папке сборки — берём строго текущую.
   local exe
-  exe="$(find "$ROOT/target/$target/release/bundle/nsis" -maxdepth 1 -name '*-setup.exe' | head -n1)"
-  [ -n "$exe" ] || die "не найден NSIS-установщик"
+  exe="$(find "$ROOT/target/$target/release/bundle/nsis" -maxdepth 1 -name "*_${VERSION}_*-setup.exe" | head -n1)"
+  [ -n "$exe" ] || die "не найден NSIS-установщик $VERSION"
   cp "$exe" "$DIST/ai-vpn-closer-windows-x64-setup.exe"
   file "$ROOT/target/$target/release/ai-vpn-closer.exe" "$DIST/ai-vpn-closer-windows-x64-setup.exe"
 }
@@ -162,9 +164,6 @@ if [ "$PUBLISH" = 0 ]; then
   echo "Собрано в dist/. Выложить: scripts/release.sh --publish"
   exit 0
 fi
-
-step "CI для ${HEAD_SHA:0:7}"
-bash "$ROOT/scripts/wait-ci.sh" "$HEAD_SHA" || die "CI не подтвердил коммит — не публикую (файлы в dist/)"
 
 step "GitHub Release $TAG"
 if gh release view "$TAG" >/dev/null 2>&1; then

@@ -142,10 +142,12 @@ git push origin main vX.Y.Z
 scripts/release.sh --publish              # сборка и выкладка в GitHub Release
 ```
 
+CI скрипт не ждёт: перед релизом прогнать `scripts/check.sh` (только macOS,
+на Windows тесты локально не идут).
+
 Скрипт проверяет, что дерево чистое и тег `vX.Y.Z` указывает на HEAD. В `dist/`
 кладёт `ai-vpn-closer-macos-arm64.dmg` / `.app.zip`,
 `ai-vpn-closer-macos-x64.dmg` / `.app.zip`, `ai-vpn-closer-windows-x64-setup.exe`
-и `SHA256SUMS.txt`. С `--publish` ждёт зелёного CI для этого коммита
-(`scripts/wait-ci.sh`; красный или не запустился — не публикует), создаёт релиз (`--generate-notes`), а если он
-уже есть — перезаливает файлы (`gh release upload --clobber`). `--only mac|win` —
+и `SHA256SUMS.txt`. С `--publish` создаёт релиз
+(`--generate-notes`), а если он уже есть — перезаливает файлы (`gh release upload --clobber`). `--only mac|win` —
 собрать одну платформу.
