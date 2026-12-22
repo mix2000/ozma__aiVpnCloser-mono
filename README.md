@@ -88,6 +88,10 @@ CI (`.github/workflows/check.yml`) — на macOS и Windows: format:check, lint
 typecheck, test:coverage, build UI, `cargo fmt`, `clippy`, `test` (вместе со
 сторожами `crates/core/tests/guards.rs`); e2e — на macOS. Сборки и релизы — локально.
 
+**Сейчас workflow `check` в GitHub выключен** (решение владельца, 21.12.2026):
+на push он не запускается, и тесты под Windows нигде не идут. Включить:
+`gh workflow enable check.yml`.
+
 ### Устройство
 
 - `crates/core` — вся логика без GUI, по слоям (наружу не торчат, публичное
@@ -142,8 +146,9 @@ git push origin main vX.Y.Z
 scripts/release.sh --publish              # сборка и выкладка в GitHub Release
 ```
 
-CI скрипт не ждёт: перед релизом прогнать `scripts/check.sh` (только macOS,
-на Windows тесты локально не идут).
+CI скрипт не ждёт. Вместо него `--publish` до сборки сам прогоняет
+`scripts/check.sh` и e2e (через очередь `heavy`, если она есть); не прошло — не
+публикует. Всё это только на macOS: под Windows тесты не идут.
 
 Скрипт проверяет, что дерево чистое и тег `vX.Y.Z` указывает на HEAD. В `dist/`
 кладёт `ai-vpn-closer-macos-arm64.dmg` / `.app.zip`,

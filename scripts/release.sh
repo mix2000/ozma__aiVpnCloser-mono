@@ -2,7 +2,7 @@
 # Локальная сборка релиза ozma AI VPN Closer для macOS (arm64, x64) и Windows x64.
 #
 #   scripts/release.sh                 # собрать всё в dist/
-#   scripts/release.sh --publish       # собрать и выложить в GitHub Release vX.Y.Z
+#   scripts/release.sh --publish       # проверки (check.sh, e2e), сборка, GitHub Release vX.Y.Z
 #   scripts/release.sh --create-tag    # создать тег vX.Y.Z на HEAD, если его нет
 #   scripts/release.sh --allow-dirty   # собрать из незакоммиченного дерева (без --publish)
 #   scripts/release.sh --only mac|win  # только одна платформа
@@ -98,6 +98,15 @@ if [ "$PUBLISH" = 1 ]; then
   gh auth status >/dev/null 2>&1 || die "gh не авторизован"
   git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null ||
     die "тег $TAG не отправлен: git push origin $TAG"
+
+  # CI в GitHub выключен — те же проверки здесь, до сборки (только macOS).
+  step "Проверки: scripts/check.sh"
+  bash "$ROOT/scripts/check.sh" || die "check.sh не прошёл — не публикую"
+  step "e2e (Playwright)"
+  E2E=(npm --prefix "$ROOT/ui" run test:e2e)
+  # Тяжёлое — через общую очередь машины, если она есть.
+  if command -v heavy >/dev/null; then E2E=(heavy -l "e2e ai-vpn-closer" -- "${E2E[@]}"); fi
+  "${E2E[@]}" || die "e2e не прошли — не публикую (нет браузера: cd ui && npx playwright install chromium)"
 fi
 
 # ------------------------------------------------------------------ сборка
